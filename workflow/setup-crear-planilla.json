@@ -1,0 +1,94 @@
+{
+  "name": "Setup - crear planilla FixPoint",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "70c1f573-9c39-56c0-95b6-6daa4f2cc905",
+      "name": "Crear planilla",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"properties\": {\"title\": \"FixPoint - Datos del asistente\"}, \"sheets\": [{\"properties\": {\"title\": \"Ordenes\", \"gridProperties\": {\"frozenRowCount\": 1}}, \"data\": [{\"startRow\": 0, \"startColumn\": 0, \"rowData\": [{\"values\": [{\"userEnteredValue\": {\"stringValue\": \"numero_orden\"}}, {\"userEnteredValue\": {\"stringValue\": \"cliente\"}}, {\"userEnteredValue\": {\"stringValue\": \"equipo\"}}, {\"userEnteredValue\": {\"stringValue\": \"falla\"}}, {\"userEnteredValue\": {\"stringValue\": \"estado\"}}, {\"userEnteredValue\": {\"stringValue\": \"presupuesto\"}}, {\"userEnteredValue\": {\"stringValue\": \"fecha_estimada_entrega\"}}]}, {\"values\": [{\"userEnteredValue\": {\"stringValue\": \"FP-1041\"}}, {\"userEnteredValue\": {\"stringValue\": \"Lucía Fernández\"}}, {\"userEnteredValue\": {\"stringValue\": \"Samsung A54\"}}, {\"userEnteredValue\": {\"stringValue\": \"Pantalla rota\"}}, {\"userEnteredValue\": {\"stringValue\": \"Listo para retirar\"}}, {\"userEnteredValue\": {\"stringValue\": \"$85.000\"}}, {\"userEnteredValue\": {\"stringValue\": \"2026-12-05\"}}]}, {\"values\": [{\"userEnteredValue\": {\"stringValue\": \"FP-1042\"}}, {\"userEnteredValue\": {\"stringValue\": \"Martín Gómez\"}}, {\"userEnteredValue\": {\"stringValue\": \"iPhone 12\"}}, {\"userEnteredValue\": {\"stringValue\": \"Batería se descarga rápido\"}}, {\"userEnteredValue\": {\"stringValue\": \"En reparación\"}}, {\"userEnteredValue\": {\"stringValue\": \"$70.000\"}}, {\"userEnteredValue\": {\"stringValue\": \"2026-12-10\"}}]}, {\"values\": [{\"userEnteredValue\": {\"stringValue\": \"FP-1043\"}}, {\"userEnteredValue\": {\"stringValue\": \"Sofía Ruiz\"}}, {\"userEnteredValue\": {\"stringValue\": \"Notebook Lenovo IdeaPad 3\"}}, {\"userEnteredValue\": {\"stringValue\": \"No enciende\"}}, {\"userEnteredValue\": {\"stringValue\": \"En diagnóstico\"}}, {\"userEnteredValue\": {\"stringValue\": \"A definir\"}}, {\"userEnteredValue\": {\"stringValue\": \"2026-12-15\"}}]}, {\"values\": [{\"userEnteredValue\": {\"stringValue\": \"FP-1044\"}}, {\"userEnteredValue\": {\"stringValue\": \"Diego Pérez\"}}, {\"userEnteredValue\": {\"stringValue\": \"Motorola G84\"}}, {\"userEnteredValue\": {\"stringValue\": \"Pin de carga flojo\"}}, {\"userEnteredValue\": {\"stringValue\": \"Esperando repuesto\"}}, {\"userEnteredValue\": {\"stringValue\": \"$35.000\"}}, {\"userEnteredValue\": {\"stringValue\": \"2026-12-18\"}}]}, {\"values\": [{\"userEnteredValue\": {\"stringValue\": \"FP-1045\"}}, {\"userEnteredValue\": {\"stringValue\": \"Valentina López\"}}, {\"userEnteredValue\": {\"stringValue\": \"MacBook Air M1\"}}, {\"userEnteredValue\": {\"stringValue\": \"Teclado no responde\"}}, {\"userEnteredValue\": {\"stringValue\": \"Esperando aprobación del presupuesto\"}}, {\"userEnteredValue\": {\"stringValue\": \"$160.000\"}}, {\"userEnteredValue\": {\"stringValue\": \"2026-12-20\"}}]}]}]}, {\"properties\": {\"title\": \"Conversaciones\", \"gridProperties\": {\"frozenRowCount\": 1}}, \"data\": [{\"startRow\": 0, \"startColumn\": 0, \"rowData\": [{\"values\": [{\"userEnteredValue\": {\"stringValue\": \"fecha\"}}, {\"userEnteredValue\": {\"stringValue\": \"canal\"}}, {\"userEnteredValue\": {\"stringValue\": \"usuario_id\"}}, {\"userEnteredValue\": {\"stringValue\": \"nombre\"}}, {\"userEnteredValue\": {\"stringValue\": \"mensaje\"}}, {\"userEnteredValue\": {\"stringValue\": \"intencion\"}}, {\"userEnteredValue\": {\"stringValue\": \"accion\"}}, {\"userEnteredValue\": {\"stringValue\": \"confianza\"}}, {\"userEnteredValue\": {\"stringValue\": \"respuesta\"}}, {\"userEnteredValue\": {\"stringValue\": \"rag_docs\"}}, {\"userEnteredValue\": {\"stringValue\": \"error\"}}]}]}]}]}",
+        "options": {}
+      },
+      "id": "a05bc836-cac8-57c9-ab83-791d4c8133c5",
+      "name": "Google Sheets API - crear",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deja a la vista el ID y el link de la planilla nueva.\nconst j = $input.first().json;\nreturn [{ json: { spreadsheetId: j.spreadsheetId, url: j.spreadsheetUrl, hojas: (j.sheets||[]).map(s => s.properties.title) } }];"
+      },
+      "id": "c42207d9-e9c2-5b92-9112-9cf30d517f4c",
+      "name": "ID de la planilla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "Workflow auxiliar, se corre una sola vez.\nCrea la planilla de Google con las pestañas Ordenes y Conversaciones\ny deja cargadas las ordenes de ejemplo.\nDespues de correrlo, copiar el spreadsheetId que devuelve el ultimo nodo.",
+        "height": 160,
+        "width": 420
+      },
+      "id": "2d1a936d-1a07-5ad7-bf17-89050f5f6793",
+      "name": "Nota",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -200
+      ]
+    }
+  ],
+  "connections": {
+    "Crear planilla": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets API - crear",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets API - crear": {
+      "main": [
+        [
+          {
+            "node": "ID de la planilla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "tags": []
+}
