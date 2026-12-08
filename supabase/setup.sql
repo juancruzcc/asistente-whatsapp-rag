@@ -48,5 +48,13 @@ $$;
 -- así que no hace falta crear políticas para que el workflow funcione.
 alter table documents enable row level security;
 
+-- Permisos. En este proyecto la tabla se creó con drop + create y los permisos
+-- por defecto de Supabase no se aplicaron, así que hay que otorgarlos a mano.
+-- Solo al rol privilegiado (service_role), que es con el que se conecta n8n y
+-- el único que necesita escribir. anon y authenticated quedan sin acceso.
+grant all privileges on table documents to service_role;
+grant usage, select on sequence documents_id_seq to service_role;
+grant execute on function match_documents(vector, int, jsonb) to service_role;
+
 -- Para reindexar desde cero:
 -- truncate table documents;

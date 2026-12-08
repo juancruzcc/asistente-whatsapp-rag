@@ -48,7 +48,7 @@
     },
     {
       "parameters": {
-        "content": "Gemini 2.5 Flash + memoria + tool para consultar ordenes.\nDevuelve JSON: accion / intencion / respuesta / confianza / motivo.\nValidar salida IA revisa ese JSON antes de ejecutar nada\n(si la confianza es menor a 0.5 lo manda a derivar).",
+        "content": "Gemini 3 Flash + memoria + tool para consultar ordenes.\nDevuelve JSON: accion / intencion / respuesta / confianza / motivo.\nValidar salida IA revisa ese JSON antes de ejecutar nada\n(si la confianza es menor a 0.5 lo manda a derivar).",
         "height": 160,
         "width": 520
       },
@@ -329,13 +329,13 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-3-flash-preview",
         "options": {
           "temperature": 0.2
         }
       },
-      "id": "6c5f1a6e-431f-5df0-aedd-45540586cfeb",
-      "name": "Gemini 2.5 Flash",
+      "id": "85b3ccc0-dab7-5d5b-a8bb-d68dd89e1e8d",
+      "name": "Gemini 3 Flash",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
@@ -1093,7 +1093,7 @@
         ]
       ]
     },
-    "Gemini 2.5 Flash": {
+    "Gemini 3 Flash": {
       "ai_languageModel": [
         [
           {

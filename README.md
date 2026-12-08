@@ -54,7 +54,7 @@ Problemas del proceso actual:
 |---|---|
 | Implementación (≈ 25 h de desarrollo y pruebas a USD 10/h) | USD 250 (una vez) |
 | n8n (plan inicial de n8n Cloud o VPS self-hosted) | ≈ USD 24/mes |
-| Google Gemini 2.5 Flash (capa gratuita de AI Studio: alcanza para este volumen; superado el límite gratuito, ≈ USD 0,0006 por consulta ≈ USD 1/mes) | USD 0 |
+| Google Gemini 3 Flash (capa gratuita de AI Studio: alcanza para este volumen; superado el límite gratuito, ≈ USD 0,0006 por consulta ≈ USD 1/mes) | USD 0 |
 | Embeddings `gemini-embedding-001` (misma capa gratuita) | USD 0 |
 | Supabase (plan gratuito alcanza para este volumen) | USD 0 |
 | WhatsApp Cloud API (las respuestas a mensajes que inicia el cliente, dentro de la ventana de atención, no tienen costo en la política de precios actual de Meta) | USD 0 |
@@ -128,7 +128,7 @@ Además, el workflow tiene dos ramas auxiliares:
 | **Buscar contexto (Supabase)** | Recupera los 4 fragmentos más parecidos al mensaje. Tiene reintento y salida de error. |
 | **Armar contexto RAG** (Code) | Filtra fragmentos con similitud < 0,25 y los une en un solo texto. |
 | **Fallback sin contexto** (Code) | Si el vector store falla, sigue con `rag_ok = false` para que el agente derive. |
-| **AI Agent (Fixi)** + Gemini 2.5 Flash + memoria + `consultar_orden` + parser estructurado | Toma la decisión (ver sección 4). |
+| **AI Agent (Fixi)** + Gemini 3 Flash + memoria + `consultar_orden` + parser estructurado | Toma la decisión (ver sección 4). |
 | **Validar salida IA** (Code) | Control de calidad antes de actuar: JSON válido, acción permitida, respuesta no vacía y confianza mínima. |
 | **Ruteo por decisión** (Switch) | Ejecuta la decisión del agente; en `derivar_humano` además avisa al equipo. |
 | **Avisar al equipo (Gmail)** | Mail con el resumen del caso para que una persona lo tome. |
@@ -140,9 +140,9 @@ Además, el workflow tiene dos ramas auxiliares:
 
 ## 3. Elección del modelo: nube vs. local
 
-**Elección: modelo en la nube – Google `gemini-2.5-flash`** para el agente, y **`gemini-embedding-001`** para los embeddings. Ambos corren sobre la capa gratuita de Google AI Studio.
+**Elección: modelo en la nube – Google `gemini-3-flash-preview`** para el agente, y **`gemini-embedding-001`** para los embeddings. Ambos corren sobre la capa gratuita de Google AI Studio.
 
-| Criterio | Nube (Gemini 2.5 Flash) | Local (Ollama) |
+| Criterio | Nube (Gemini 3 Flash) | Local (Ollama) |
 |---|---|---|
 | **Costo según volumen** | La capa gratuita de AI Studio cubre el volumen estimado sin costo. Si el negocio crece y la supera, se paga solo lo que se usa (≈ USD 1/mes con 1.560 consultas). | Sin costo por token, pero necesita un servidor encendido 24/7 con GPU para responder rápido (≈ USD 100+/mes en un VPS con GPU, o una PC dedicada). Solo conviene con decenas de miles de consultas por mes. |
 | **Privacidad** | Los datos que procesa son consultas comerciales, nombre y teléfono del cliente y el estado de la orden. No hay datos sensibles (salud, tarjetas, contraseñas) y el prompt prohíbe pedirlos. Con la capa gratuita de AI Studio, Google puede usar el contenido para mejorar sus modelos, cosa que no pasa en la capa paga. Para datos comerciales como estos el riesgo es aceptable; si el proceso manejara datos sensibles habría que pasar a la capa paga o a un modelo local. | Los datos nunca salen del servidor. Sería la opción si el proceso manejara datos sensibles (por ejemplo historias clínicas). |
@@ -269,8 +269,8 @@ MENSAJE DEL CLIENTE:
 ## 7. Puesta en marcha
 
 1. **Importar el workflow:** en n8n → *Workflows* → *Import from File* → `workflow/workflow-agente-rag.json` (o copiar el contenido del JSON y pegarlo con Ctrl+V en un canvas vacío). Los parámetros de todos los nodos se validaron contra las definiciones oficiales de nodos de n8n 2.x.
-2. **Supabase:** crear un proyecto, ejecutar `supabase/setup.sql` en el *SQL Editor* y crear la credencial **Supabase API** en n8n (Host = URL del proyecto, Service Role Secret = clave `service_role`). Asignarla a `Buscar contexto (Supabase)` y `Guardar en Supabase`.
-3. **Gemini:** sacar una API key gratuita en Google AI Studio (aistudio.google.com), crear la credencial **Google Gemini(PaLM) API** y asignarla a `Gemini 2.5 Flash`, `Embeddings (consulta)` y `Embeddings (indexado)`.
+2. **Supabase:** crear un proyecto, ejecutar `supabase/setup.sql` en el *SQL Editor* y crear la credencial **Supabase API** en n8n (Host = URL del proyecto, Service Role Secret = clave `service_role`). Asignarla a `Buscar contexto (Supabase)` y `Guardar en Supabase`. Usar la clave `service_role` del formato viejo (*View legacy API keys*, empieza con `eyJ`): n8n manda la clave también como `Authorization: Bearer`, y las claves nuevas `sb_secret_...` no son JWT, así que Supabase no las reconoce por ese canal.
+3. **Gemini:** sacar una API key gratuita en Google AI Studio (aistudio.google.com), crear la credencial **Google Gemini(PaLM) API** y asignarla a `Gemini 3 Flash`, `Embeddings (consulta)` y `Embeddings (indexado)`.
 4. **Google Sheets:** crear una planilla con dos pestañas llamadas exactamente `Ordenes` y `Conversaciones`, cargando los encabezados de los CSV de `sheets/`. Copiar el ID de la URL (`docs.google.com/spreadsheets/d/<ID>/edit`) y ponerlo en `consultar_orden` y `Registrar conversación (Sheets)`. Credencial **Google Sheets OAuth2**. El workflow del repositorio ya trae cargado el ID de la planilla usada en la demo; para otra instalación hay que reemplazarlo.
 5. **Base de conocimiento:** no requiere configuración. El nodo `Traer base de conocimiento` baja el archivo `base-conocimiento/fixpoint-base-conocimiento.md` del repositorio por HTTP. Si se usa otro documento, cambiar la URL de ese nodo.
 6. **Indexar:** ejecutar el disparador `Indexar base de conocimiento` y verificar en Supabase que la tabla `documents` tenga filas.
@@ -290,15 +290,15 @@ curl -X POST https://TU-INSTANCIA/webhook/fixpoint-chat \
 ```
 O abrir `web/chat.html` después de poner la URL del webhook en `WEBHOOK_URL`.
 
-### Casos de prueba
-| Mensaje | Resultado esperado |
-|---|---|
-| "¿Cuánto sale cambiar la batería de un iPhone?" | `responder` con el precio desde la base de conocimiento |
-| "¿Cómo va mi orden FP-1042?" | `responder` usando la herramienta `consultar_orden` |
-| "¿Cómo va mi reparación?" | `responder` pidiendo el número de orden |
-| "Me cobraron de más, quiero que me devuelvan la plata" | `derivar_humano` + mail al equipo |
-| "Haceme un resumen de la Revolución Francesa" | `fuera_de_alcance` |
-| (audio o imagen) | Respuesta fija de entrada inválida, sin llamar al LLM |
+### Casos de prueba (ejecutados sobre la instalación real)
+| Mensaje | Resultado | Verificado |
+|---|---|---|
+| "¿Cuánto sale cambiar la batería de un iPhone y cuánto tardan?" | `responder` / `consulta_servicio_precio`, confianza 1. Devolvió "desde $70.000" y "24 a 72 h hábiles", ambos tomados de la base de conocimiento | ✅ |
+| "¿Cómo viene mi reparación? La orden es FP-1042" | `responder` / `estado_orden`, confianza 1. El agente llamó a `consultar_orden` y respondió con el equipo, el estado y la fecha de entrega de la planilla | ✅ |
+| "Me arreglaron el celu y se volvió a romper, quiero que me devuelvan la plata" | `derivar_humano` / `garantia_reclamo` + mail al equipo | ✅ |
+| "Haceme un resumen de la Revolución Francesa" | `fuera_de_alcance` / `otro` | ✅ |
+| Falla del LLM (modelo inexistente) | `Validar salida IA` detectó el error, forzó `derivar_humano` con el mensaje de respaldo y avisó al equipo por Gmail | ✅ |
+| (audio o imagen) | Respuesta fija de entrada inválida, sin llamar al LLM | — |
 
 ### Problemas comunes
 - **WhatsApp error 131030 (*recipient not in allowed list*):** el número no está agregado como destinatario de prueba en Meta. En Argentina, agregarlo con el formato que muestra Meta; el flujo ya convierte `549…` en `54…` al responder.
