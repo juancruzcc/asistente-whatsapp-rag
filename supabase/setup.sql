@@ -39,3 +39,8 @@ $$;
 
 -- Para reindexar desde cero:
 -- truncate table documents;
+
+-- Buena práctica: la tabla queda con Row Level Security activada.
+-- n8n se conecta con la clave privilegiada (service_role / secret key), que la omite,
+-- así que no hace falta crear políticas para que el workflow funcione.
+alter table documents enable row level security;
