@@ -1,12 +1,11 @@
 {
-  "name": "FixPoint – Asistente WhatsApp con RAG",
+  "name": "Asistente FixPoint - WhatsApp",
   "nodes": [
     {
       "parameters": {
-        "content": "# 🤖 Fixi – Asistente autónomo de WhatsApp con RAG (FixPoint)\nServicio técnico ficticio **FixPoint**. Atiende consultas por **WhatsApp** y por el **chat de la web**, busca contexto en la **base de conocimiento (Supabase + embeddings)**, consulta órdenes en **Google Sheets** y un **AI Agent** decide: `responder`, `derivar_humano` o `fuera_de_alcance`.\n\n**Antes de activar:** ver el README → sección *Puesta en marcha* (credenciales y placeholders `PEGAR_...`).\n1. Correr una vez el flujo de **Indexación** (abajo a la izquierda).\n2. Settings del workflow → *Error workflow* → elegir **este mismo workflow** (activa el flujo de errores globales).",
-        "height": 360,
-        "width": 1400,
-        "color": 4
+        "content": "Asistente de WhatsApp para FixPoint (servicio tecnico).\n\nEntra por WhatsApp o por el chat de la web, busca la info en Supabase,\nel agente decide si responde / deriva / lo manda a fuera de alcance,\ny contesta por el mismo canal. Queda log en Sheets.\n\nAntes de activar: cargar credenciales y reemplazar los PEGAR_... (ver README).\nCorrer una vez el trigger manual de abajo para indexar la base.\nEn Settings > Error workflow elegir este mismo workflow.",
+        "height": 300,
+        "width": 620
       },
       "id": "46d6841c-b9cc-5b4a-a14a-50bdf8209bb9",
       "name": "Nota - Resumen",
@@ -14,135 +13,82 @@
       "typeVersion": 1,
       "position": [
         -1180,
-        -560
+        -420
       ]
     },
     {
       "parameters": {
-        "content": "## 1 · Entradas (2 disparadores)\n- **WhatsApp Trigger**: mensajes de clientes (Meta Cloud API).\n- **Webhook**: chat embebido en la web (POST JSON).\n\nCada entrada se **normaliza** al mismo formato (`canal`, `usuario_id`, `nombre`, `mensaje`, `tipo`). Los eventos de estado de WhatsApp (entregado/leído) se descartan.",
-        "height": 640,
-        "width": 460,
-        "color": 7
+        "content": "Las dos entradas se normalizan al mismo formato\nasi el resto del flujo es uno solo.\nEl If deja pasar solo texto de hasta 1000 caracteres.",
+        "height": 140,
+        "width": 520
       },
       "id": "4711eef7-8fcf-52da-8ad4-c88614144767",
       "name": "Nota - Entradas",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -1180,
-        -160
+        -1100,
+        500
       ]
     },
     {
       "parameters": {
-        "content": "## 2 · Validación de entrada\nSolo pasan mensajes de **texto**, no vacíos y de **≤ 1000 caracteres**.\nSi no, se arma una respuesta fija (audio, imagen, vacío o muy largo) **sin gastar tokens** del LLM.",
-        "height": 640,
-        "width": 240,
-        "color": 7
-      },
-      "id": "36378af6-e815-557a-9e03-ff009de1c083",
-      "name": "Nota - Validacion",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        -700,
-        -160
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 3 · RAG (Supabase Vector Store)\nSe buscan los **4 fragmentos** más parecidos al mensaje (embeddings `text-embedding-3-small`).\n\n⚠️ **Manejo de error:** si Supabase falla o hace timeout, la salida de error va a *Fallback sin contexto* (`rag_ok=false`) y el agente está instruido para **derivar** en vez de inventar.",
-        "height": 640,
-        "width": 520,
-        "color": 5
+        "content": "Busca los 4 fragmentos mas parecidos al mensaje.\nSi Supabase falla sale por la salida de error -> sigue sin contexto\ny el prompt obliga al agente a derivar en vez de inventar.",
+        "height": 140,
+        "width": 460
       },
       "id": "c96615b5-e052-5761-a8e6-d57709c4b9bf",
       "name": "Nota - RAG",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -440,
-        -160
+        -420,
+        500
       ]
     },
     {
       "parameters": {
-        "content": "## 4 · AI Agent (decisión)\nModelo **gpt-4o-mini (nube)** + memoria por usuario + tool `consultar_orden` (Google Sheets).\nDevuelve JSON estructurado: `accion`, `intencion`, `respuesta`, `confianza`, `motivo`.\n\n⚠️ Si el LLM falla (timeout, error de API) sale por la rama de error hacia la validación.",
-        "height": 640,
-        "width": 700,
-        "color": 6
+        "content": "gpt-4o-mini + memoria + tool para consultar ordenes.\nDevuelve JSON: accion / intencion / respuesta / confianza / motivo.\nValidar salida IA revisa ese JSON antes de ejecutar nada\n(si la confianza es menor a 0.5 lo manda a derivar).",
+        "height": 160,
+        "width": 520
       },
       "id": "8e27c68e-b122-5b80-b851-cf16584412ae",
       "name": "Nota - Agente",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        100,
-        -160
+        200,
+        500
       ]
     },
     {
       "parameters": {
-        "content": "## 5 · Validación de la salida + ruteo\n**Validar salida IA** controla respuesta nula, JSON inválido, acción desconocida o **confianza < 0.5** → fuerza `derivar_humano` con un mensaje seguro.\nEl **Switch** ejecuta la decisión del agente: si deriva, avisa al equipo por **Gmail**.",
-        "height": 640,
-        "width": 660,
-        "color": 3
-      },
-      "id": "e62755ff-b187-50ed-8693-b24a8364263e",
-      "name": "Nota - Decision",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        820,
-        -160
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 6 · Salida\nToda interacción se registra en **Google Sheets** (pestaña `Conversaciones`) y la respuesta vuelve por el **mismo canal**: WhatsApp o respuesta HTTP al chat web.\nEl envío por WhatsApp reintenta 3 veces.",
-        "height": 640,
-        "width": 940,
-        "color": 4
-      },
-      "id": "5716479c-3496-5c76-8879-e5c369711284",
-      "name": "Nota - Salida",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1500,
-        -160
-      ]
-    },
-    {
-      "parameters": {
-        "content": "## 🗂️ Indexación de la base de conocimiento (correr manualmente)\nGoogle Drive (Google Doc con políticas, precios y FAQ) → se convierte a texto → se parte en chunks de 800 caracteres → embeddings → **Supabase** (`documents`).\nPara reindexar desde cero, primero en Supabase: `truncate table documents;`",
-        "height": 700,
-        "width": 860,
-        "color": 2
+        "content": "Correr a mano cuando cambie la base de conocimiento.\nDrive -> chunks de 800 -> embeddings -> Supabase.\nPara reindexar de cero: truncate table documents;",
+        "height": 120,
+        "width": 480
       },
       "id": "65a69859-fa8a-53ac-9ed7-cdf3fe3579a5",
       "name": "Nota - Indexacion",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        -1180,
-        760
+        -1100,
+        1060
       ]
     },
     {
       "parameters": {
-        "content": "## 🚨 Errores globales\nSi cualquier nodo falla sin manejo propio, **Error Trigger** manda un mail al admin con el nodo, el error y el link a la ejecución.\n(Requiere: Settings → Error workflow → este workflow).",
-        "height": 340,
-        "width": 560,
-        "color": 3
+        "content": "Si falla cualquier nodo sin manejo propio, avisa por mail.\nHay que configurarlo en Settings > Error workflow.",
+        "height": 100,
+        "width": 420
       },
       "id": "bf9b8486-1e6d-5a56-92f3-6b88f37ace8c",
       "name": "Nota - Errores",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        20,
-        760
+        60,
+        1060
       ]
     },
     {
@@ -183,7 +129,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Convierte el evento de WhatsApp al formato común del flujo.\n// Los eventos de estado (sent / delivered / read) no traen \"messages\": se descartan.\nconst salida = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const msg = j.messages?.[0];\n  if (!msg) continue;\n\n  const texto = msg.type === 'text' ? (msg.text?.body || '').trim() : '';\n  // En Argentina WhatsApp manda el número como 549XXXXXXXXXX, pero la API\n  // de envío espera 54XXXXXXXXXX (sin el 9). Para otros países queda igual.\n  const telefono_envio = String(msg.from || '').replace(/^549/, '54');\n\n  salida.push({ json: {\n    canal: 'whatsapp',\n    usuario_id: String(msg.from || ''),\n    telefono_envio,\n    nombre: j.contacts?.[0]?.profile?.name || 'Cliente',\n    mensaje: texto,\n    tipo: msg.type || 'desconocido',\n    message_id: msg.id || '',\n    recibido: new Date().toISOString(),\n  }});\n}\nreturn salida;"
+        "jsCode": "// Paso el evento de WhatsApp al formato que usa el resto del flujo.\n// Los avisos de entregado/leido no traen \"messages\", los salteo.\nconst salida = [];\nfor (const item of $input.all()) {\n  const j = item.json;\n  const msg = j.messages?.[0];\n  if (!msg) continue;\n\n  const texto = msg.type === 'text' ? (msg.text?.body || '').trim() : '';\n  // WhatsApp manda 549... pero para responder hay que sacarle el 9.\n  const telefono_envio = String(msg.from || '').replace(/^549/, '54');\n\n  salida.push({ json: {\n    canal: 'whatsapp',\n    usuario_id: String(msg.from || ''),\n    telefono_envio,\n    nombre: j.contacts?.[0]?.profile?.name || 'Cliente',\n    mensaje: texto,\n    tipo: msg.type || 'desconocido',\n    message_id: msg.id || '',\n    recibido: new Date().toISOString(),\n  }});\n}\nreturn salida;"
       },
       "id": "107df2b5-a24a-544a-a167-360120afa867",
       "name": "Normalizar WhatsApp",
@@ -196,7 +142,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Body esperado: { \"session_id\": \"abc123\", \"nombre\": \"Ana\", \"mensaje\": \"Hola!\" }\nconst b = $input.first().json.body || {};\nreturn [{ json: {\n  canal: 'web',\n  usuario_id: String(b.session_id || b.email || 'web-anonimo'),\n  telefono_envio: '',\n  nombre: String(b.nombre || 'Cliente'),\n  mensaje: String(b.mensaje ?? '').trim(),\n  tipo: 'text',\n  message_id: '',\n  recibido: new Date().toISOString(),\n}}];"
+        "jsCode": "// Body: { \"session_id\": \"...\", \"nombre\": \"...\", \"mensaje\": \"...\" }\nconst b = $input.first().json.body || {};\nreturn [{ json: {\n  canal: 'web',\n  usuario_id: String(b.session_id || b.email || 'web-anonimo'),\n  telefono_envio: '',\n  nombre: String(b.nombre || 'Cliente'),\n  mensaje: String(b.mensaje ?? '').trim(),\n  tipo: 'text',\n  message_id: '',\n  recibido: new Date().toISOString(),\n}}];"
       },
       "id": "d32db842-13a4-5be0-9790-3adfbb4a157c",
       "name": "Normalizar Web",
@@ -261,7 +207,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Respuestas fijas para entradas que no vale la pena mandar al LLM.\nconst j = $input.first().json;\nlet respuesta;\nif (j.tipo !== 'text') {\n  respuesta = 'Por ahora solo puedo leer mensajes de texto 🙏 ¿Me escribís tu consulta?';\n} else if (!j.mensaje) {\n  respuesta = 'No me llegó ningún mensaje. ¿En qué te puedo ayudar?';\n} else {\n  respuesta = 'Tu mensaje es muy largo para procesarlo. ¿Me lo resumís en pocas líneas?';\n}\nreturn [{ json: {\n  ...j,\n  accion: 'entrada_invalida',\n  intencion: 'n/a',\n  respuesta,\n  confianza: 1,\n  motivo: `Validación de entrada (tipo=${j.tipo}, largo=${(j.mensaje || '').length})`,\n  error: '',\n  rag_ok: false,\n  rag_docs: 0,\n}}];"
+        "jsCode": "// Respuestas fijas, sin gastar tokens.\nconst j = $input.first().json;\nlet respuesta;\nif (j.tipo !== 'text') {\n  respuesta = 'Por ahora solo puedo leer mensajes de texto 🙏 ¿Me escribís tu consulta?';\n} else if (!j.mensaje) {\n  respuesta = 'No me llegó ningún mensaje. ¿En qué te puedo ayudar?';\n} else {\n  respuesta = 'Tu mensaje es muy largo para procesarlo. ¿Me lo resumís en pocas líneas?';\n}\nreturn [{ json: {\n  ...j,\n  accion: 'entrada_invalida',\n  intencion: 'n/a',\n  respuesta,\n  confianza: 1,\n  motivo: `Validación de entrada (tipo=${j.tipo}, largo=${(j.mensaje || '').length})`,\n  error: '',\n  rag_ok: false,\n  rag_docs: 0,\n}}];"
       },
       "id": "5c9f5d81-155b-53ed-98c3-0aeb60f5ca4a",
       "name": "Respuesta entrada inválida",
@@ -319,7 +265,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Junta los fragmentos recuperados en un solo texto de contexto.\n// Si Supabase no encontró nada, llega un item vacío (alwaysOutputData) => rag_docs = 0.\nconst base = $('Validar mensaje').first().json;\nconst UMBRAL = 0.25; // similitud mínima para considerar relevante un fragmento\n\nconst docs = $input.all()\n  .map(i => i.json)\n  .map(j => ({\n    texto: j.document?.pageContent ?? j.pageContent ?? '',\n    score: typeof j.score === 'number' ? j.score : null,\n  }))\n  .filter(d => d.texto && (d.score === null || d.score >= UMBRAL));\n\nconst contexto = docs\n  .map((d, i) => `[Fragmento ${i + 1}] ${d.texto}`)\n  .join('\\n\\n');\n\nreturn [{ json: { ...base, contexto, rag_ok: true, rag_docs: docs.length } }];"
+        "jsCode": "// Junto los fragmentos en un solo texto.\nconst base = $('Validar mensaje').first().json;\nconst UMBRAL = 0.25; // menos que esto lo descarto\n\nconst docs = $input.all()\n  .map(i => i.json)\n  .map(j => ({\n    texto: j.document?.pageContent ?? j.pageContent ?? '',\n    score: typeof j.score === 'number' ? j.score : null,\n  }))\n  .filter(d => d.texto && (d.score === null || d.score >= UMBRAL));\n\nconst contexto = docs\n  .map((d, i) => `[Fragmento ${i + 1}] ${d.texto}`)\n  .join('\\n\\n');\n\nreturn [{ json: { ...base, contexto, rag_ok: true, rag_docs: docs.length } }];"
       },
       "id": "ac0b44e5-e045-56a9-956a-9f8d7cde7e31",
       "name": "Armar contexto RAG",
@@ -332,7 +278,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Supabase o el servicio de embeddings fallaron (error / timeout).\n// Seguimos sin contexto: el system prompt obliga al agente a derivar a un humano.\nconst base = $('Validar mensaje').first().json;\nreturn [{ json: { ...base, contexto: '', rag_ok: false, rag_docs: 0 } }];"
+        "jsCode": "// Fallo Supabase. Sigo sin contexto y el agente deriva.\nconst base = $('Validar mensaje').first().json;\nreturn [{ json: { ...base, contexto: '', rag_ok: false, rag_docs: 0 } }];"
       },
       "id": "42e19693-6a4e-59e0-b027-5e62c9a84832",
       "name": "Fallback sin contexto",
@@ -455,7 +401,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Valida la decisión del agente ANTES de ejecutar cualquier acción.\n// Recibe tanto la salida normal del agente como su rama de error.\nconst base = $('Validar mensaje').first().json;\nconst item = $input.first().json;\n\nlet rag = { rag_ok: false, rag_docs: 0 };\nfor (const n of ['Armar contexto RAG', 'Fallback sin contexto']) {\n  try {\n    const j = $(n).first().json;\n    rag = { rag_ok: j.rag_ok, rag_docs: j.rag_docs };\n    break;\n  } catch (e) { /* ese nodo no se ejecutó */ }\n}\n\nconst ACCIONES = ['responder', 'derivar_humano', 'fuera_de_alcance'];\nconst FALLBACK = 'Gracias por escribirnos 🙌 En este momento no puedo darte una respuesta segura, así que le pasé tu consulta a una persona del equipo. Te respondemos a la brevedad.';\n\nlet out = item.output;\nif (typeof out === 'string') {\n  try { out = JSON.parse(out); } catch (e) { out = null; }\n}\n\nlet error = '';\nif (item.error) error = 'Error del agente/LLM: ' + (item.error.message || JSON.stringify(item.error));\nelse if (!out || typeof out !== 'object') error = 'Respuesta nula o no parseable del LLM';\nelse if (!ACCIONES.includes(out.accion)) error = 'Acción desconocida: ' + out.accion;\nelse if (!String(out.respuesta || '').trim()) error = 'Respuesta vacía del LLM';\n\nlet accion, respuesta, intencion, confianza, motivo;\nif (error) {\n  accion = 'derivar_humano';\n  respuesta = FALLBACK;\n  intencion = (out && out.intencion) || 'desconocida';\n  confianza = 0;\n  motivo = error;\n} else {\n  accion = out.accion;\n  respuesta = String(out.respuesta).trim().slice(0, 1500);\n  intencion = out.intencion || 'otro';\n  confianza = Number(out.confianza ?? 0);\n  motivo = out.motivo || '';\n  // Límite de seguridad: si el agente quiere responder pero no está seguro, deriva.\n  if (accion === 'responder' && confianza < 0.5) {\n    accion = 'derivar_humano';\n    motivo = `Confianza baja (${confianza}). ${motivo}`;\n    respuesta += '\\n\\nIgual le paso tu consulta a alguien del equipo para que te lo confirme.';\n  }\n}\n\nreturn [{ json: { ...base, ...rag, accion, intencion, respuesta, confianza, motivo, error } }];"
+        "jsCode": "// Reviso lo que devolvio el agente antes de hacer nada.\n// Por aca entran la salida normal y la de error.\nconst base = $('Validar mensaje').first().json;\nconst item = $input.first().json;\n\nlet rag = { rag_ok: false, rag_docs: 0 };\nfor (const n of ['Armar contexto RAG', 'Fallback sin contexto']) {\n  try {\n    const j = $(n).first().json;\n    rag = { rag_ok: j.rag_ok, rag_docs: j.rag_docs };\n    break;\n  } catch (e) { /* no paso por ese nodo */ }\n}\n\nconst ACCIONES = ['responder', 'derivar_humano', 'fuera_de_alcance'];\nconst FALLBACK = 'Gracias por escribirnos 🙌 En este momento no puedo darte una respuesta segura, así que le pasé tu consulta a una persona del equipo. Te respondemos a la brevedad.';\n\nlet out = item.output;\nif (typeof out === 'string') {\n  try { out = JSON.parse(out); } catch (e) { out = null; }\n}\n\nlet error = '';\nif (item.error) error = 'Error del agente/LLM: ' + (item.error.message || JSON.stringify(item.error));\nelse if (!out || typeof out !== 'object') error = 'Respuesta nula o no parseable del LLM';\nelse if (!ACCIONES.includes(out.accion)) error = 'Acción desconocida: ' + out.accion;\nelse if (!String(out.respuesta || '').trim()) error = 'Respuesta vacía del LLM';\n\nlet accion, respuesta, intencion, confianza, motivo;\nif (error) {\n  accion = 'derivar_humano';\n  respuesta = FALLBACK;\n  intencion = (out && out.intencion) || 'desconocida';\n  confianza = 0;\n  motivo = error;\n} else {\n  accion = out.accion;\n  respuesta = String(out.respuesta).trim().slice(0, 1500);\n  intencion = out.intencion || 'otro';\n  confianza = Number(out.confianza ?? 0);\n  motivo = out.motivo || '';\n  // Si no esta seguro, mejor que lo vea una persona.\n  if (accion === 'responder' && confianza < 0.5) {\n    accion = 'derivar_humano';\n    motivo = `Confianza baja (${confianza}). ${motivo}`;\n    respuesta += '\\n\\nIgual le paso tu consulta a alguien del equipo para que te lo confirme.';\n  }\n}\n\nreturn [{ json: { ...base, ...rag, accion, intencion, respuesta, confianza, motivo, error } }];"
       },
       "id": "5a11acaf-f889-5a53-9137-45802a97f310",
       "name": "Validar salida IA",
@@ -561,7 +507,7 @@
     {
       "parameters": {
         "sendTo": "PEGAR_EMAIL_DEL_EQUIPO",
-        "subject": "=🔔 FixPoint – Derivación ({{ $json.intencion }}) desde {{ $json.canal }}",
+        "subject": "=FixPoint - Derivacion ({{ $json.intencion }}) desde {{ $json.canal }}",
         "emailType": "text",
         "message": "=Un cliente necesita atención humana.\n\nCanal: {{ $json.canal }}\nCliente: {{ $json.nombre }} ({{ $json.usuario_id }})\nIntención: {{ $json.intencion }}\nConfianza del agente: {{ $json.confianza }}\nMotivo: {{ $json.motivo }}\nError técnico: {{ $json.error || 'ninguno' }}\n\nMensaje del cliente:\n{{ $json.mensaje }}\n\nRespuesta enviada al cliente:\n{{ $json.respuesta }}",
         "options": {
@@ -965,7 +911,7 @@
     {
       "parameters": {
         "sendTo": "PEGAR_EMAIL_DEL_ADMIN",
-        "subject": "=🚨 Falla en el workflow {{ $json.workflow.name }}",
+        "subject": "=Falla en el workflow {{ $json.workflow.name }}",
         "emailType": "text",
         "message": "=Falló una ejecución del asistente de FixPoint.\n\nNodo: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nEjecución: {{ $json.execution.url }}",
         "options": {

@@ -324,7 +324,7 @@ O abrir `web/chat.html` después de poner la URL del webhook en `WEBHOOK_URL`.
 
 - [x] Caso de negocio con ROI justificado y límites del ROI (sección 1)
 - [x] Al menos dos fuentes de entrada distintas: WhatsApp Trigger, Webhook, Google Sheets, Google Drive (sección 2)
-- [x] Lógica de control y transformación con criterio: cada nodo justificado + sticky notes en el canvas (sección 2)
+- [x] Lógica de control y transformación con criterio: cada nodo justificado + notas en el canvas (sección 2)
 - [x] RAG con vector store (Supabase) y modelo de embeddings (sección 3)
 - [x] AI Agent con system prompt completo, decisión real y Structured Output Parser (secciones 4 y 6)
 - [x] Decisión de modelo local vs. nube justificada (sección 3)
