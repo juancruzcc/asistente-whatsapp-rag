@@ -1,6 +1,6 @@
 # 🤖 Fixi – Asistente autónomo de WhatsApp con RAG (n8n)
 
-Proyecto final del curso de AI Automation. Sistema construido en **n8n** que atiende automáticamente las consultas de clientes de **FixPoint**, un servicio técnico de celulares y notebooks (empresa ficticia), por **WhatsApp** y por un **chat web**. Usa **RAG** (Supabase + embeddings de OpenAI) para responder solo con información oficial del negocio y un **AI Agent** que decide qué hacer con cada mensaje: responder, derivar a una persona o marcarlo como fuera de alcance.
+Proyecto final del curso de AI Automation. Sistema construido en **n8n** que atiende automáticamente las consultas de clientes de **FixPoint**, un servicio técnico de celulares y notebooks (empresa ficticia), por **WhatsApp** y por un **chat web**. Usa **RAG** (Supabase + embeddings de Gemini) para responder solo con información oficial del negocio y un **AI Agent** que decide qué hacer con cada mensaje: responder, derivar a una persona o marcarlo como fuera de alcance.
 
 | Archivo | Qué es |
 |---|---|
@@ -54,8 +54,8 @@ Problemas del proceso actual:
 |---|---|
 | Implementación (≈ 25 h de desarrollo y pruebas a USD 10/h) | USD 250 (una vez) |
 | n8n (plan inicial de n8n Cloud o VPS self-hosted) | ≈ USD 24/mes |
-| OpenAI gpt-4o-mini (≈ 3.000 tokens de entrada + 250 de salida por consulta, contando la llamada a herramienta: ≈ USD 0,001 por consulta) | ≈ USD 2/mes |
-| Embeddings `text-embedding-3-small` | < USD 0,10/mes |
+| Google Gemini 2.5 Flash (capa gratuita de AI Studio: alcanza para este volumen; superado el límite gratuito, ≈ USD 0,0006 por consulta ≈ USD 1/mes) | USD 0 |
+| Embeddings `gemini-embedding-001` (misma capa gratuita) | USD 0 |
 | Supabase (plan gratuito alcanza para este volumen) | USD 0 |
 | WhatsApp Cloud API (las respuestas a mensajes que inicia el cliente, dentro de la ventana de atención, no tienen costo en la política de precios actual de Meta) | USD 0 |
 | Mantenimiento (actualizar precios en el doc y reindexar, ≈ 2 h/mes) | USD 20/mes |
@@ -68,7 +68,7 @@ Problemas del proceso actual:
 - Beneficios no monetarios: atención 24/7, respuestas consistentes, registro de todas las consultas para analizar qué se pregunta más.
 
 ### Por qué escala mejor que el proceso manual
-El costo manual crece **linealmente** con el volumen: el doble de consultas es el doble de horas (y en algún momento otro empleado). El costo del sistema es casi **fijo**: pasar de 1.560 a 5.000 consultas por mes solo suma unos USD 4 de OpenAI. Además, sumar un canal nuevo (por ejemplo Instagram) es agregar otro disparador que entra al mismo flujo.
+El costo manual crece **linealmente** con el volumen: el doble de consultas es el doble de horas (y en algún momento otro empleado). El costo del sistema es casi **fijo**: pasar de 1.560 a 5.000 consultas por mes sigue costando lo mismo, o unos pocos dólares si se supera la capa gratuita. Además, sumar un canal nuevo (por ejemplo Instagram) es agregar otro disparador que entra al mismo flujo.
 
 ### Límites del ROI (cuándo deja de convenir)
 - **Volumen mínimo:** cada consulta automatizada ahorra 4 min × USD 6/h = USD 0,40. Con costos fijos de ≈ USD 46/mes, el punto de equilibrio está en **≈ 115 consultas automatizadas por mes** (unas 6 consultas totales por día). Por debajo de eso, responder a mano es más barato.
@@ -107,7 +107,7 @@ flowchart LR
 ```
 
 Además, el workflow tiene dos ramas auxiliares:
-- **Indexación** (disparador manual): Google Drive → Default Data Loader + Recursive Text Splitter → Embeddings → Supabase.
+- **Indexación** (disparador manual): HTTP Request al documento → Default Data Loader + Recursive Text Splitter → Embeddings → Supabase.
 - **Errores globales**: Error Trigger → mail al administrador.
 
 ### Fuentes de entrada
@@ -116,7 +116,7 @@ Además, el workflow tiene dos ramas auxiliares:
 | WhatsApp Trigger (Meta Cloud API) | Webhook de evento externo (OAuth de la app de Meta) | Mensajes de clientes |
 | Webhook `POST /webhook/fixpoint-chat` | Webhook (formulario / chat embebido) | Mensajes desde la web |
 | Google Sheets (`Ordenes`) | Servicio de Google, usado como herramienta del agente | Estado de las reparaciones |
-| Google Drive (Google Doc) | Servicio de Google | Documento fuente que se indexa en el vector store |
+| HTTP Request al documento de la base de conocimiento | API externa consultada por HTTP | Documento fuente que se indexa en el vector store |
 | Supabase Vector Store | Base vectorial (API key) | Contexto recuperado por RAG |
 
 ### Qué hace cada nodo
@@ -128,7 +128,7 @@ Además, el workflow tiene dos ramas auxiliares:
 | **Buscar contexto (Supabase)** | Recupera los 4 fragmentos más parecidos al mensaje. Tiene reintento y salida de error. |
 | **Armar contexto RAG** (Code) | Filtra fragmentos con similitud < 0,25 y los une en un solo texto. |
 | **Fallback sin contexto** (Code) | Si el vector store falla, sigue con `rag_ok = false` para que el agente derive. |
-| **AI Agent (Fixi)** + gpt-4o-mini + memoria + `consultar_orden` + parser estructurado | Toma la decisión (ver sección 4). |
+| **AI Agent (Fixi)** + Gemini 2.5 Flash + memoria + `consultar_orden` + parser estructurado | Toma la decisión (ver sección 4). |
 | **Validar salida IA** (Code) | Control de calidad antes de actuar: JSON válido, acción permitida, respuesta no vacía y confianza mínima. |
 | **Ruteo por decisión** (Switch) | Ejecuta la decisión del agente; en `derivar_humano` además avisa al equipo. |
 | **Avisar al equipo (Gmail)** | Mail con el resumen del caso para que una persona lo tome. |
@@ -140,24 +140,24 @@ Además, el workflow tiene dos ramas auxiliares:
 
 ## 3. Elección del modelo: nube vs. local
 
-**Elección: modelo en la nube – OpenAI `gpt-4o-mini`** para el agente, y **OpenAI `text-embedding-3-small`** para los embeddings.
+**Elección: modelo en la nube – Google `gemini-2.5-flash`** para el agente, y **`gemini-embedding-001`** para los embeddings. Ambos corren sobre la capa gratuita de Google AI Studio.
 
-| Criterio | Nube (gpt-4o-mini) | Local (Ollama) |
+| Criterio | Nube (Gemini 2.5 Flash) | Local (Ollama) |
 |---|---|---|
-| **Costo según volumen** | ≈ USD 0,001 por consulta → ≈ USD 2/mes con 1.560 consultas. Se paga solo lo que se usa. | Sin costo por token, pero necesita un servidor encendido 24/7 con GPU para responder rápido (≈ USD 100+/mes en un VPS con GPU, o una PC dedicada). Solo conviene con decenas de miles de consultas por mes. |
-| **Privacidad** | Los datos que procesa son consultas comerciales, nombre y teléfono del cliente y el estado de la orden. No hay datos sensibles (salud, tarjetas, contraseñas) y el prompt prohíbe pedirlos. OpenAI no usa los datos enviados por API para entrenar por defecto. Riesgo aceptable. | Los datos nunca salen del servidor. Sería la opción si el proceso manejara datos sensibles (por ejemplo historias clínicas). |
-| **Independencia del proveedor** | Depende de OpenAI. Se mitiga con: (1) el nodo de modelo se cambia por Anthropic, Gemini u Ollama sin tocar el resto del flujo; (2) si la API falla, el flujo no se cae: deriva a una persona. | Independencia total, pero la empresa pasa a mantener el servidor y el modelo. |
-| **Calidad para esta tarea** | Muy confiable en *tool calling* y salida JSON estructurada, que el flujo necesita para decidir. | Los modelos que corren en hardware común (7–8B parámetros) fallan más seguido al llamar herramientas y al respetar el JSON. |
+| **Costo según volumen** | La capa gratuita de AI Studio cubre el volumen estimado sin costo. Si el negocio crece y la supera, se paga solo lo que se usa (≈ USD 1/mes con 1.560 consultas). | Sin costo por token, pero necesita un servidor encendido 24/7 con GPU para responder rápido (≈ USD 100+/mes en un VPS con GPU, o una PC dedicada). Solo conviene con decenas de miles de consultas por mes. |
+| **Privacidad** | Los datos que procesa son consultas comerciales, nombre y teléfono del cliente y el estado de la orden. No hay datos sensibles (salud, tarjetas, contraseñas) y el prompt prohíbe pedirlos. Con la capa gratuita de AI Studio, Google puede usar el contenido para mejorar sus modelos, cosa que no pasa en la capa paga. Para datos comerciales como estos el riesgo es aceptable; si el proceso manejara datos sensibles habría que pasar a la capa paga o a un modelo local. | Los datos nunca salen del servidor. Sería la opción si el proceso manejara datos sensibles (por ejemplo historias clínicas). |
+| **Independencia del proveedor** | Depende de Google. Se mitiga con: (1) el nodo de modelo se cambia por OpenAI, Anthropic u Ollama sin tocar el resto del flujo; (2) si la API falla, el flujo no se cae: deriva a una persona. | Independencia total, pero la empresa pasa a mantener el servidor y el modelo. |
+| **Calidad para esta tarea** | Confiable en *tool calling* y salida JSON estructurada, que es lo que el flujo necesita para decidir. | Los modelos que corren en hardware común (7–8B parámetros) fallan más seguido al llamar herramientas y al respetar el JSON. |
 | **Latencia** | 2–5 s por respuesta, adecuado para WhatsApp. | Depende del hardware; en CPU puede tardar decenas de segundos. |
 
 **Conclusión:** para un negocio chico, con volumen bajo/medio y datos no sensibles, la nube es más barata, más confiable y no requiere infraestructura. Se usa temperatura 0,2 para que las respuestas sean consistentes y no "creativas".
 
 ### Vector store y embeddings
 - **Supabase (Postgres + pgvector):** es persistente (a diferencia del *Simple Vector Store* en memoria de n8n, que se borra al reiniciar), tiene plan gratuito suficiente para este volumen y se administra con SQL. La búsqueda la hace la función `match_documents` por similitud coseno.
-- **Embeddings `text-embedding-3-small` (1536 dimensiones):** muy barato (USD 0,02 por millón de tokens), funciona bien en español y es el mismo modelo para indexar y para consultar (condición necesaria para que la búsqueda tenga sentido).
+- **Embeddings `gemini-embedding-001` (3072 dimensiones):** entra en la capa gratuita, funciona bien en español y es el mismo modelo para indexar y para consultar, condición necesaria para que la búsqueda tenga sentido. Las dimensiones de la tabla de Supabase tienen que coincidir con las del modelo: si se cambia el modelo de embeddings, hay que recrear la tabla.
 - **Estrategia de chunking:** *Recursive Character Text Splitter* en modo markdown, chunks de 800 caracteres con 100 de solapamiento: cada chunk queda más o menos del tamaño de una sección del documento (garantía, plazos, precios…), así un fragmento recuperado trae una política completa.
 - **Recuperación:** top 4 fragmentos y umbral de similitud 0,25; lo que está por debajo se descarta para no meter ruido en el contexto.
-- **Fuente:** un Google Doc en Drive que el dueño del negocio puede editar sin tocar n8n; después se corre la rama de indexación.
+- **Fuente:** el archivo `base-conocimiento/fixpoint-base-conocimiento.md` del repositorio, que se baja por HTTP. Se edita sin tocar n8n y después se corre la rama de indexación.
 
 ---
 
@@ -270,9 +270,9 @@ MENSAJE DEL CLIENTE:
 
 1. **Importar el workflow:** en n8n → *Workflows* → *Import from File* → `workflow/workflow-agente-rag.json` (o copiar el contenido del JSON y pegarlo con Ctrl+V en un canvas vacío). Los parámetros de todos los nodos se validaron contra las definiciones oficiales de nodos de n8n 2.x.
 2. **Supabase:** crear un proyecto, ejecutar `supabase/setup.sql` en el *SQL Editor* y crear la credencial **Supabase API** en n8n (Host = URL del proyecto, Service Role Secret = clave `service_role`). Asignarla a `Buscar contexto (Supabase)` y `Guardar en Supabase`.
-3. **OpenAI:** crear la credencial **OpenAI API** y asignarla a `OpenAI gpt-4o-mini`, `Embeddings (consulta)` y `Embeddings (indexado)`.
+3. **Gemini:** sacar una API key gratuita en Google AI Studio (aistudio.google.com), crear la credencial **Google Gemini(PaLM) API** y asignarla a `Gemini 2.5 Flash`, `Embeddings (consulta)` y `Embeddings (indexado)`.
 4. **Google Sheets:** crear una planilla con dos pestañas llamadas exactamente `Ordenes` y `Conversaciones`, cargando los encabezados de los CSV de `sheets/`. Copiar el ID de la URL (`docs.google.com/spreadsheets/d/<ID>/edit`) y reemplazar `PEGAR_ID_DEL_GOOGLE_SHEET` en `consultar_orden` y `Registrar conversación (Sheets)`. Credencial **Google Sheets OAuth2**.
-5. **Base de conocimiento:** crear un Google Doc con el contenido de `base-conocimiento/fixpoint-base-conocimiento.md`, copiar su ID y reemplazar `PEGAR_ID_DEL_DOC_BASE_DE_CONOCIMIENTO` en `Descargar doc de Drive`. Credencial **Google Drive OAuth2**.
+5. **Base de conocimiento:** no requiere configuración. El nodo `Traer base de conocimiento` baja el archivo `base-conocimiento/fixpoint-base-conocimiento.md` del repositorio por HTTP. Si se usa otro documento, cambiar la URL de ese nodo.
 6. **Indexar:** ejecutar el disparador `Indexar base de conocimiento` y verificar en Supabase que la tabla `documents` tenga filas.
 7. **Gmail:** credencial **Gmail OAuth2** y reemplazar `PEGAR_EMAIL_DEL_EQUIPO` y `PEGAR_EMAIL_DEL_ADMIN`.
 8. **WhatsApp (Meta Cloud API):** en *Meta for Developers* crear una app con el producto WhatsApp (número de prueba).
@@ -323,7 +323,7 @@ O abrir `web/chat.html` después de poner la URL del webhook en `WEBHOOK_URL`.
 ## 9. Checklist de requisitos
 
 - [x] Caso de negocio con ROI justificado y límites del ROI (sección 1)
-- [x] Al menos dos fuentes de entrada distintas: WhatsApp Trigger, Webhook, Google Sheets, Google Drive (sección 2)
+- [x] Al menos dos fuentes de entrada distintas: WhatsApp Trigger, Webhook, Google Sheets, HTTP Request (sección 2)
 - [x] Lógica de control y transformación con criterio: cada nodo justificado + notas en el canvas (sección 2)
 - [x] RAG con vector store (Supabase) y modelo de embeddings (sección 3)
 - [x] AI Agent con system prompt completo, decisión real y Structured Output Parser (secciones 4 y 6)

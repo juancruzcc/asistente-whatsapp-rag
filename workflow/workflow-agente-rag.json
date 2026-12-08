@@ -48,7 +48,7 @@
     },
     {
       "parameters": {
-        "content": "gpt-4o-mini + memoria + tool para consultar ordenes.\nDevuelve JSON: accion / intencion / respuesta / confianza / motivo.\nValidar salida IA revisa ese JSON antes de ejecutar nada\n(si la confianza es menor a 0.5 lo manda a derivar).",
+        "content": "Gemini 2.5 Flash + memoria + tool para consultar ordenes.\nDevuelve JSON: accion / intencion / respuesta / confianza / motivo.\nValidar salida IA revisa ese JSON antes de ejecutar nada\n(si la confianza es menor a 0.5 lo manda a derivar).",
         "height": 160,
         "width": 520
       },
@@ -63,7 +63,7 @@
     },
     {
       "parameters": {
-        "content": "Correr a mano cuando cambie la base de conocimiento.\nDrive -> chunks de 800 -> embeddings -> Supabase.\nPara reindexar de cero: truncate table documents;",
+        "content": "Correr a mano cuando cambie la base de conocimiento.\nBaja el .md del repo -> chunks de 800 -> embeddings -> Supabase.\nPara reindexar de cero: truncate table documents;",
         "height": 120,
         "width": 480
       },
@@ -249,15 +249,12 @@
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
-        "options": {
-          "timeout": 15000
-        }
+        "modelName": "models/gemini-embedding-001"
       },
       "id": "3f5409a0-8279-5e52-a0ce-f2ea0634a853",
       "name": "Embeddings (consulta)",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
-      "typeVersion": 1.2,
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
       "position": [
         -360,
         300
@@ -314,21 +311,14 @@
     },
     {
       "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-4o-mini",
-          "mode": "list",
-          "cachedResultName": "gpt-4o-mini"
-        },
+        "modelName": "models/gemini-2.5-flash",
         "options": {
-          "temperature": 0.2,
-          "timeout": 30000,
-          "maxRetries": 2
+          "temperature": 0.2
         }
       },
-      "id": "537fc790-afdd-5926-b894-5a0281bf0ab7",
-      "name": "OpenAI gpt-4o-mini",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "id": "6c5f1a6e-431f-5df0-aedd-45540586cfeb",
+      "name": "Gemini 2.5 Flash",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
         180,
@@ -795,25 +785,20 @@
     },
     {
       "parameters": {
-        "authentication": "oAuth2",
-        "operation": "download",
-        "fileId": {
-          "__rl": true,
-          "value": "PEGAR_ID_DEL_DOC_BASE_DE_CONOCIMIENTO",
-          "mode": "id"
-        },
+        "url": "https://raw.githubusercontent.com/juancruzcc/asistente-whatsapp-rag/main/base-conocimiento/fixpoint-base-conocimiento.md",
         "options": {
-          "googleFileConversion": {
-            "conversion": {
-              "docsToFormat": "text/plain"
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "texto"
             }
           }
         }
       },
-      "id": "453a445b-e9d0-57d8-9da1-43872c4f17a1",
-      "name": "Descargar doc de Drive",
-      "type": "n8n-nodes-base.googleDrive",
-      "typeVersion": 3,
+      "id": "3c2f5d02-4736-59fa-899a-9a1f8f91ee4f",
+      "name": "Traer base de conocimiento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         -880,
         900
@@ -843,13 +828,12 @@
     },
     {
       "parameters": {
-        "model": "text-embedding-3-small",
-        "options": {}
+        "modelName": "models/gemini-embedding-001"
       },
       "id": "770912c6-efa5-5f45-8d71-9637e8400dd7",
       "name": "Embeddings (indexado)",
-      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
-      "typeVersion": 1.2,
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
       "position": [
         -700,
         1120
@@ -857,8 +841,9 @@
     },
     {
       "parameters": {
-        "dataType": "binary",
-        "loader": "textLoader",
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.texto }}",
         "textSplittingMode": "custom",
         "options": {
           "metadata": {
@@ -1042,7 +1027,7 @@
         ]
       ]
     },
-    "OpenAI gpt-4o-mini": {
+    "Gemini 2.5 Flash": {
       "ai_languageModel": [
         [
           {
@@ -1207,14 +1192,14 @@
       "main": [
         [
           {
-            "node": "Descargar doc de Drive",
+            "node": "Traer base de conocimiento",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Descargar doc de Drive": {
+    "Traer base de conocimiento": {
       "main": [
         [
           {
