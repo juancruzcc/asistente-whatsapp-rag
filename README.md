@@ -279,7 +279,7 @@ MENSAJE DEL CLIENTE:
    - Credencial **WhatsApp OAuth API** (App ID + App Secret) → `WhatsApp Trigger`.
    - Credencial **WhatsApp API** (Access Token + Business Account ID) → `Enviar WhatsApp`, y reemplazar `PEGAR_PHONE_NUMBER_ID_DE_META` por el *Phone number ID*.
    - Agregar tu número como destinatario de prueba. n8n tiene que tener URL pública HTTPS (n8n Cloud o túnel).
-9. **Errores globales:** *Workflow settings* → *Error workflow* → elegir este mismo workflow.
+9. **Errores globales:** no requiere configuración. El nodo `Error Trigger` está dentro del propio workflow y n8n lo dispara solo cuando una ejecución de producción falla.
 10. **Guardar y activar** el workflow.
 
 ### Probar el chat web

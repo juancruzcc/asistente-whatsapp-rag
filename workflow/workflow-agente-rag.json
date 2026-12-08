@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "Asistente de WhatsApp para FixPoint (servicio tecnico).\n\nEntra por WhatsApp o por el chat de la web, busca la info en Supabase,\nel agente decide si responde / deriva / lo manda a fuera de alcance,\ny contesta por el mismo canal. Queda log en Sheets.\n\nAntes de activar: cargar credenciales y reemplazar los PEGAR_... (ver README).\nCorrer una vez el trigger manual de abajo para indexar la base.\nEn Settings > Error workflow elegir este mismo workflow.",
+        "content": "Asistente de WhatsApp para FixPoint (servicio tecnico).\n\nEntra por WhatsApp o por el chat de la web, busca la info en Supabase,\nel agente decide si responde / deriva / lo manda a fuera de alcance,\ny contesta por el mismo canal. Queda log en Sheets.\n\nAntes de activar: cargar las credenciales (ver README).\nCorrer una vez el trigger manual de abajo para indexar la base.",
         "height": 300,
         "width": 620
       },
@@ -78,7 +78,7 @@
     },
     {
       "parameters": {
-        "content": "Si falla cualquier nodo sin manejo propio, avisa por mail.\nHay que configurarlo en Settings > Error workflow.",
+        "content": "Si falla cualquier nodo sin manejo propio, avisa por mail.\nEl Error Trigger dentro del workflow se dispara solo, no hay que configurar nada.",
         "height": 100,
         "width": 420
       },
