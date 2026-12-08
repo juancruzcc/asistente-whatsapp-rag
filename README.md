@@ -80,7 +80,7 @@ El costo manual crece **linealmente** con el volumen: el doble de consultas es e
 
 ## 2. Arquitectura del workflow
 
-![Canvas del workflow](capturas/canvas.png)
+![Flujo principal del workflow](capturas/canvas-flujo-principal.png)
 
 ```mermaid
 flowchart LR
@@ -309,14 +309,20 @@ O abrir `web/chat.html` después de poner la URL del webhook en `WEBHOOK_URL`.
 
 ## 8. Capturas
 
-| Captura | Archivo |
-|---|---|
-| Canvas completo del workflow | [`capturas/canvas.png`](capturas/canvas.png) |
-| Ejecución exitosa (respuesta del agente) | [`capturas/ejecucion-exitosa.png`](capturas/ejecucion-exitosa.png) |
-| Conversación en WhatsApp | [`capturas/whatsapp.png`](capturas/whatsapp.png) |
-| Log en Google Sheets | [`capturas/sheets-log.png`](capturas/sheets-log.png) |
+Las capturas del canvas se tomaron sobre una **ejecución real y exitosa** (la consulta del estado de la orden FP-1042), por eso los nodos aparecen en verde y se ve la cantidad de items que pasó por cada conexión.
 
-![Ejecución exitosa](capturas/ejecucion-exitosa.png)
+| Captura | Qué muestra |
+|---|---|
+| [`canvas-flujo-principal.png`](capturas/canvas-flujo-principal.png) | Entradas, validación, RAG y AI Agent, con la ejecución en verde |
+| [`canvas-salida.png`](capturas/canvas-salida.png) | Ruteo por decisión, log en Sheets y salida por canal |
+| [`canvas-indexacion-errores.png`](capturas/canvas-indexacion-errores.png) | Rama de indexación del vector store y manejo de errores globales |
+| [`sheets-log.png`](capturas/sheets-log.png) | Las 5 conversaciones de prueba registradas en Google Sheets |
+
+![Salida y ruteo](capturas/canvas-salida.png)
+
+![Indexación y errores](capturas/canvas-indexacion-errores.png)
+
+![Log en Google Sheets](capturas/sheets-log.png)
 
 ---
 
