@@ -106,7 +106,13 @@
         -1100,
         40
       ],
-      "webhookId": "03296f84-f345-5b00-963b-e971146048db"
+      "webhookId": "03296f84-f345-5b00-963b-e971146048db",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "gvWcRqA2cW1Jf0SL",
+          "name": "WhatsApp OAuth account"
+        }
+      }
     },
     {
       "parameters": {
@@ -245,7 +251,13 @@
       "onError": "continueErrorOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 1500
+      "waitBetweenTries": 1500,
+      "credentials": {
+        "supabaseApi": {
+          "id": "ClhG6V86an41VBkd",
+          "name": "Supabase account"
+        }
+      }
     },
     {
       "parameters": {
@@ -258,7 +270,13 @@
       "position": [
         -360,
         300
-      ]
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8tWg0kQYznQDKa7v",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
     },
     {
       "parameters": {
@@ -323,7 +341,13 @@
       "position": [
         180,
         320
-      ]
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8tWg0kQYznQDKa7v",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
     },
     {
       "parameters": {
@@ -348,7 +372,7 @@
         "operation": "read",
         "documentId": {
           "__rl": true,
-          "value": "PEGAR_ID_DEL_GOOGLE_SHEET",
+          "value": "1RI2ZhmNRYXSeTzlRc4mJ40k9NN_2mv1IyJVT9y3ApbU",
           "mode": "id"
         },
         "sheetName": {
@@ -373,7 +397,13 @@
       "position": [
         480,
         320
-      ]
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "uLHOBJQVJfe2enrV",
+          "name": "Google Sheets account"
+        }
+      }
     },
     {
       "parameters": {
@@ -496,7 +526,7 @@
     },
     {
       "parameters": {
-        "sendTo": "PEGAR_EMAIL_DEL_EQUIPO",
+        "sendTo": "juancruzcanoniero@gmail.com",
         "subject": "=FixPoint - Derivacion ({{ $json.intencion }}) desde {{ $json.canal }}",
         "emailType": "text",
         "message": "=Un cliente necesita atención humana.\n\nCanal: {{ $json.canal }}\nCliente: {{ $json.nombre }} ({{ $json.usuario_id }})\nIntención: {{ $json.intencion }}\nConfianza del agente: {{ $json.confianza }}\nMotivo: {{ $json.motivo }}\nError técnico: {{ $json.error || 'ninguno' }}\n\nMensaje del cliente:\n{{ $json.mensaje }}\n\nRespuesta enviada al cliente:\n{{ $json.respuesta }}",
@@ -512,7 +542,13 @@
         1340,
         280
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VOVIY6gZSRSfKugX",
+          "name": "Gmail account"
+        }
+      }
     },
     {
       "parameters": {},
@@ -531,7 +567,7 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "PEGAR_ID_DEL_GOOGLE_SHEET",
+          "value": "1RI2ZhmNRYXSeTzlRc4mJ40k9NN_2mv1IyJVT9y3ApbU",
           "mode": "id"
         },
         "sheetName": {
@@ -667,7 +703,13 @@
         1780,
         60
       ],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "uLHOBJQVJfe2enrV",
+          "name": "Google Sheets account"
+        }
+      }
     },
     {
       "parameters": {
@@ -753,7 +795,13 @@
       ],
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 2000
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "0KdEKqPbrZ8NJ9EC",
+          "name": "WhatsApp account"
+        }
+      }
     },
     {
       "parameters": {
@@ -824,7 +872,13 @@
       "position": [
         -620,
         900
-      ]
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "ClhG6V86an41VBkd",
+          "name": "Supabase account"
+        }
+      }
     },
     {
       "parameters": {
@@ -837,7 +891,13 @@
       "position": [
         -700,
         1120
-      ]
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "8tWg0kQYznQDKa7v",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
     },
     {
       "parameters": {
@@ -895,7 +955,7 @@
     },
     {
       "parameters": {
-        "sendTo": "PEGAR_EMAIL_DEL_ADMIN",
+        "sendTo": "juancruzcanoniero@gmail.com",
         "subject": "=Falla en el workflow {{ $json.workflow.name }}",
         "emailType": "text",
         "message": "=Falló una ejecución del asistente de FixPoint.\n\nNodo: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nEjecución: {{ $json.execution.url }}",
@@ -910,7 +970,13 @@
       "position": [
         340,
         900
-      ]
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "VOVIY6gZSRSfKugX",
+          "name": "Gmail account"
+        }
+      }
     }
   ],
   "connections": {
