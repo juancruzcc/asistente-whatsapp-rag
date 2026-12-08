@@ -1,0 +1,6 @@
+numero_orden,cliente,equipo,falla,estado,presupuesto,fecha_estimada_entrega
+FP-1041,Lucía Fernández,Samsung A54,Pantalla rota,Listo para retirar,$85.000,2026-12-05
+FP-1042,Martín Gómez,iPhone 12,Batería se descarga rápido,En reparación,$70.000,2026-12-10
+FP-1043,Sofía Ruiz,Notebook Lenovo IdeaPad 3,No enciende,En diagnóstico,A definir,2026-12-15
+FP-1044,Diego Pérez,Motorola G84,Pin de carga flojo,Esperando repuesto,$35.000,2026-12-18
+FP-1045,Valentina López,MacBook Air M1,Teclado no responde,Esperando aprobación del presupuesto,$160.000,2026-12-20
