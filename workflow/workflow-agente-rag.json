@@ -780,7 +780,7 @@
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "phoneNumberId": "PEGAR_PHONE_NUMBER_ID_DE_META",
+        "phoneNumberId": "1385985837937377",
         "recipientPhoneNumber": "={{ $('Unificar salida').first().json.telefono_envio }}",
         "textBody": "={{ $('Unificar salida').first().json.respuesta }}",
         "additionalFields": {}
